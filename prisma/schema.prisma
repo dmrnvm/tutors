@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  TUTOR
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  role         Role
+  name         String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  tutorProfile TutorProfile?
+  studentProfile StudentProfile?
+}
+
+model TutorProfile {
+  id           String              @id @default(cuid())
+  userId       String              @unique
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio          String?             @db.Text
+  phoneNumber  String?
+  hourlyRate   Float?
+  languages    TutorLanguage[]
+  subjects     TutorSubject[]
+  gradeLevels  TutorGradeLevel[]
+  availability TutorAvailability[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model TutorLanguage {
+  id             String       @id @default(cuid())
+  tutorProfileId String
+  tutorProfile   TutorProfile @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  language       String
+
+  @@unique([tutorProfileId, language])
+}
+
+model TutorSubject {
+  id             String       @id @default(cuid())
+  tutorProfileId String
+  tutorProfile   TutorProfile @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  subject        String
+
+  @@unique([tutorProfileId, subject])
+}
+
+model TutorGradeLevel {
+  id             String       @id @default(cuid())
+  tutorProfileId String
+  tutorProfile   TutorProfile @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  gradeLevel     String
+
+  @@unique([tutorProfileId, gradeLevel])
+}
+
+model TutorAvailability {
+  id             String       @id @default(cuid())
+  tutorProfileId String
+  tutorProfile   TutorProfile @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  dayOfWeek      Int
+  startTime      String
+  endTime        String
+  bookings       Booking[]
+
+  @@unique([tutorProfileId, dayOfWeek, startTime, endTime])
+}
+
+model StudentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phoneNumber String?
+  gradeLevel  String?
+  school      String?
+  bookings    Booking[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Booking {
+  id                 String           @id @default(cuid())
+  tutorAvailabilityId String
+  tutorAvailability  TutorAvailability @relation(fields: [tutorAvailabilityId], references: [id], onDelete: Cascade)
+  studentProfileId   String
+  studentProfile     StudentProfile   @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  subject            String
+  notes              String?          @db.Text
+  status             BookingStatus    @default(CONFIRMED)
+  bookedAt           DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([tutorAvailabilityId, studentProfileId])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
